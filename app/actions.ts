@@ -1,5 +1,5 @@
 "use server";
-import { db, ready, admin } from "./db";
+import { db, ready, admin, serviceDb, contactReady } from "./db";
 import { schema, tables, defaults } from "./content";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -100,16 +100,13 @@ export async function contact(f: FormData) {
       website: z.literal(""),
     })
     .safeParse(Object.fromEntries(f));
-  if (!ready || !process.env.CONTACT_SECRET || !result.success)
+  if (!contactReady || !process.env.CONTACT_SECRET || !result.success)
     redirect("/?sent=no#Contact");
   const { website, ...fields } = result.data;
   const ip = (await headers()).get("x-vercel-forwarded-for") || "local";
   const sender = createHmac("sha256", process.env.CONTACT_SECRET)
     .update(ip)
     .digest("hex");
-  const { error } = await db(process.env.SUPABASE_SERVICE_ROLE_KEY).rpc(
-    "submit_message",
-    { fields, sender },
-  );
+  const { error } = await serviceDb().rpc("submit_message", { fields, sender });
   redirect("/?sent=" + (error ? "no" : "yes") + "#Contact");
 }
