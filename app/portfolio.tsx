@@ -1,4 +1,4 @@
-import { read, ready } from "./db";
+import { read, contactReady } from "./db";
 import { Network, Projects } from "./ui";
 import { contact } from "./actions";
 import { ArrowRight, ArrowUpRight, Download, Mail } from "lucide-react";
@@ -111,34 +111,32 @@ export async function Portfolio({
           2027
         </p>
         {social}
-        {ready &&
-          process.env.CONTACT_SECRET &&
-          process.env.SUPABASE_SERVICE_ROLE_KEY && (
-            <form action={contact}>
-              {["name", "email", "subject"].map((x) => (
-                <input
-                  key={x}
-                  name={x}
-                  required
-                  placeholder={x}
-                  type={x === "email" ? x : "text"}
-                />
-              ))}
-              <input hidden name="website" />
-              <textarea
+        {contactReady && (
+          <form action={contact}>
+            {["name", "email", "subject"].map((x) => (
+              <input
+                key={x}
+                name={x}
                 required
-                minLength={5}
-                name="message"
-                placeholder="Message"
+                placeholder={x}
+                type={x === "email" ? x : "text"}
               />
-              <button>Send message</button>
-              {sent === "no"
-                ? "Could not send. Check fields or retry later."
-                : sent === "yes"
-                  ? "Message stored."
-                  : ""}
-            </form>
-          )}
+            ))}
+            <input hidden name="website" />
+            <textarea
+              required
+              minLength={5}
+              name="message"
+              placeholder="Message"
+            />
+            <button>Send message</button>
+            {sent === "no"
+              ? "Could not send. Check fields or retry later."
+              : sent === "yes"
+                ? "Message stored."
+                : ""}
+          </form>
+        )}
       </>
     ),
   };

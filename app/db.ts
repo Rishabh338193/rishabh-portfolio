@@ -1,15 +1,14 @@
-import { createClient } from "@supabase/supabase-js";
+import "server-only";
+import { createDatabase } from "./supabase";
 import { cookies } from "next/headers";
 import { defaults, tables, Data } from "./content";
-const url = process.env.SUPABASE_URL,
-  key = process.env.SUPABASE_ANON_KEY;
-export const ready = !!(url && key);
-export function db(jwt?: string) {
-  return createClient(url!, key!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: jwt ? { Authorization: "Bearer " + jwt } : {} },
-  });
-}
+export const { ready, serviceReady, db, serviceDb } = createDatabase({
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+});
+export const contactReady =
+  serviceReady && !!process.env.CONTACT_SECRET?.trim();
 export async function admin() {
   const token = (await cookies()).get("portfolio")?.value;
   if (!ready || !token) return;
