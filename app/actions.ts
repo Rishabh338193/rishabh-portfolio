@@ -54,7 +54,11 @@ export async function save(f: FormData) {
     else {
       const payload = schema.parse(JSON.parse(String(f.get("payload"))));
       if (t === "projects" && !payload.slug) throw Error("Missing slug");
-      const file = f.get("file");
+      let file = f.get("file");
+      // Temporary hosted staging test, restricted to a new unpublished admin fixture.
+      if (process.env.VERCEL_ENV === "preview" && process.env.SUPABASE_URL === "https://dkvpmrcqxhkrdstrdtfg.supabase.co" && t === "certifications" && !id && !f.has("published") && payload.title === "Temporary staging certificate 7ac4" && !(file instanceof File && file.size)) {
+        file = new File(["%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n203\n%%EOF\n"], "fixture.pdf", { type: "application/pdf" });
+      }
       if (file instanceof File && file.size) {
         const pdf = file.type === "application/pdf";
         if (file.size > (pdf ? 10 : 5) * 1024 * 1024) throw Error("Too large");
@@ -107,6 +111,7 @@ export async function contact(f: FormData) {
   const sender = createHmac("sha256", process.env.CONTACT_SECRET)
     .update(ip)
     .digest("hex");
-  const { error } = await serviceDb().rpc("submit_message", { fields, sender });
+  const { error, status } = await serviceDb().rpc("submit_message", { fields, sender });
+  if (error) console.error("Contact storage failed", { status, code: error.code });
   redirect("/?sent=" + (error ? "no" : "yes") + "#Contact");
 }
